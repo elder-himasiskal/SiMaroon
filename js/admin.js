@@ -1,10 +1,10 @@
 (function () {
-  const DEFAULT_PASS_HINT = "Password default diatur di Edge Function / Supabase Auth";
   let profilesList = [];
   let aktivitasList = [];
   let presensiList = [];
   let tugasList = [];
   let pengumpulanList = [];
+  let activeAccount = null;
 
   function showMsg(text, type = "success") {
     window.SiMaroonTheme.showAlert(document.getElementById("adminAlert"), text, type);
@@ -55,27 +55,22 @@
         <td>${p.kelompok || "-"}</td>
         <td>${p.email || `${p.nrp}@simaroon.local`}</td>
         <td>
-          <button class="btn-sm btn-secondary" data-reset-id="${p.id}" data-reset-nrp="${p.nrp}">Reset Password Default</button>
+          <button class="btn-sm btn-secondary" data-setting-id="${p.id}">Setting Account</button>
         </td>
       </tr>
     `).join("");
 
-    tbody.querySelectorAll("[data-reset-id]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const userId = btn.dataset.resetId;
-        const nrp = btn.dataset.resetNrp;
-        const fnUrl = window.SIMAROON_CONFIG?.RESET_PASSWORD_FN_URL;
-        if (!fnUrl) {
-          showMsg(`Reset password NRP ${nrp} butuh Edge Function (RESET_PASSWORD_FN_URL belum di-set). ${DEFAULT_PASS_HINT}.`, "error");
-          return;
-        }
-        const res = await fetch(fnUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ user_id: userId, nrp })
-        });
-        if (res.ok) showMsg(`Password NRP ${nrp} berhasil direset ke default.`);
-        else showMsg(`Gagal reset password NRP ${nrp}.`, "error");
+    tbody.querySelectorAll("[data-setting-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const akun = peserta.find((x) => x.id === btn.dataset.settingId);
+        if (!akun) return;
+        activeAccount = akun;
+        document.getElementById("editAccountId").value = akun.id;
+        document.getElementById("editAccountNrp").value = akun.nrp || "";
+        document.getElementById("editAccountNama").value = akun.nama || "";
+        document.getElementById("editAccountKelompok").value = akun.kelompok || "";
+        document.getElementById("settingAccountTitle").textContent = `Setting Account — ${akun.nama || akun.nrp}`;
+        document.getElementById("settingAccountCard").classList.remove("hidden");
       });
     });
   }
@@ -249,27 +244,42 @@
       renderPresensi(e.target.value);
     });
 
-    document.getElementById("formProfilPeserta")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const id = document.getElementById("profUuid").value.trim();
-      const nrp = document.getElementById("profNrp").value.trim();
-      const nama = document.getElementById("profNama").value.trim();
-      const kelompok = document.getElementById("profKelompok").value.trim() || "-";
+    document.getElementById("tutupSettingAccountBtn")?.addEventListener("click", () => {
+      document.getElementById("settingAccountCard").classList.add("hidden");
+      activeAccount = null;
+    });
 
-      const { error } = await window.sb.from("profiles").upsert({
-        id,
-        nrp,
-        email: `${nrp}@simaroon.local`,
-        nama,
-        kelompok,
-        role: "peserta"
-      });
+    document.getElementById("formSettingAccount")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("editAccountId").value;
+      const nrp = document.getElementById("editAccountNrp").value.trim();
+      const nama = document.getElementById("editAccountNama").value.trim();
+      const kelompok = document.getElementById("editAccountKelompok").value.trim() || "-";
+
+      const { error } = await window.sb.from("profiles")
+        .update({ nrp, nama, kelompok, email: `${nrp}@simaroon.local` })
+        .eq("id", id);
       if (error) return showMsg(error.message, "error");
-      e.target.reset();
+
       await loadAll();
       renderAkun();
       renderRapor();
-      showMsg("Profil peserta tersimpan.");
+      showMsg(`Akun ${nrp} berhasil diperbarui.`);
+    });
+
+    document.getElementById("resetPasswordDefaultBtn")?.addEventListener("click", async () => {
+      if (!activeAccount) return;
+      const fnUrl = window.SIMAROON_CONFIG?.RESET_PASSWORD_FN_URL;
+      if (!fnUrl) {
+        return showMsg("RESET_PASSWORD_FN_URL belum diatur. Deploy Edge Function dulu untuk reset password Auth.", "error");
+      }
+      const res = await fetch(fnUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: activeAccount.id, nrp: activeAccount.nrp })
+      });
+      if (res.ok) showMsg(`Password ${activeAccount.nrp} direset ke default.`);
+      else showMsg(`Gagal reset password ${activeAccount.nrp}.`, "error");
     });
 
     document.getElementById("formTambahAktivitas")?.addEventListener("submit", async (e) => {
