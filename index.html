@@ -33,17 +33,13 @@
   </header>
 
   <main class="container">
+    <!-- ==================== AUTH SECTION (LOGIN ONLY) ==================== -->
     <section id="authSection" class="auth-wrapper">
       <div class="card auth-card">
         <div class="auth-header">
           <img src="./assets/images/logo-himasiskal.png" alt="Logo Himasiskal" class="auth-logo" />
           <h1>Portal SiMaroon</h1>
           <p>Character Building 2026 — Teknik Sistem Perkapalan FTK ITS</p>
-        </div>
-
-        <div class="auth-tabs">
-          <button type="button" id="tabLogin" class="auth-tab active">Masuk</button>
-          <button type="button" id="tabRegister" class="auth-tab">Daftar Akun</button>
         </div>
 
         <div id="authAlert" class="alert hidden"></div>
@@ -60,35 +56,13 @@
           <button type="submit" id="loginSubmitBtn" class="btn-primary">Masuk ke Dashboard</button>
         </form>
 
-        <form id="registerForm" class="form-stack hidden">
-          <div class="form-group">
-            <label for="regKelompok">Kelompok</label>
-            <select id="regKelompok" required>
-              <option value="">-- Pilih Kelompok --</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="regNama">Nama Lengkap</label>
-            <input type="text" id="regNama" list="namaSuggestions" placeholder="Ketik atau pilih nama lengkap" required />
-            <datalist id="namaSuggestions"></datalist>
-          </div>
-          <div class="form-group">
-            <label for="regNrp">NRP</label>
-            <input type="text" id="regNrp" placeholder="Contoh: 5019251001" required />
-          </div>
-          <div class="form-group">
-            <label for="regEmail">Email</label>
-            <input type="email" id="regEmail" placeholder="contoh@student.its.ac.id" required />
-          </div>
-          <div class="form-group">
-            <label for="regPassword">Password</label>
-            <input type="password" id="regPassword" placeholder="Minimal 6 karakter" minlength="6" required />
-          </div>
-          <button type="submit" id="registerSubmitBtn" class="btn-primary">Buat Akun Peserta</button>
-        </form>
+        <p class="muted center" style="margin-top: 14px;">
+          Akun peserta & admin dikelola panitia. Hubungi admin jika ada kendala login.
+        </p>
       </div>
     </section>
 
+    <!-- ==================== DASHBOARD SECTION ==================== -->
     <section id="dashboardSection" class="hidden">
       <div class="card welcome-card">
         <div>
