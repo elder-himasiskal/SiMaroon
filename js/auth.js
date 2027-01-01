@@ -3,7 +3,10 @@ window.SiMaroonAuth = {
   profile: null,
 
   async getSessionAndProfile() {
-    const { data: { session } } = await window.sb.auth.getSession();
+    const { data: { session }, error: sessionError } = await window.sb.auth.getSession();
+    if (sessionError) {
+      throw new Error(`Gagal cek sesi: ${sessionError.message}`);
+    }
     if (!session || !session.user) {
       this.user = null;
       this.profile = null;
@@ -11,11 +14,15 @@ window.SiMaroonAuth = {
     }
 
     this.user = session.user;
-    const { data: profile } = await window.sb
+    const { data: profile, error: profileError } = await window.sb
       .from("profiles")
       .select("*")
       .eq("id", this.user.id)
-      .single();
+      .maybeSingle();
+
+    if (profileError) {
+      throw new Error(`Gagal ambil profil: ${profileError.message}`);
+    }
 
     this.profile = profile || {
       email: this.user.email,
@@ -61,26 +68,50 @@ window.SiMaroonAuth = {
     loginForm?.addEventListener("submit", async (e) => {
       e.preventDefault();
       window.SiMaroonTheme.hideAlert(authAlert);
+
       const btn = document.getElementById("loginSubmitBtn");
-      btn.disabled = true;
-      btn.textContent = "Memproses...";
+      const rawInput = document.getElementById("loginNrp")?.value.trim() || "";
+      const password = document.getElementById("loginPassword")?.value || "";
 
-      const rawInput = document.getElementById("loginNrp").value.trim();
-      // Jika input tidak mengandung '@', otomatis anggap NRP -> @simaroon.local
-      const email = rawInput.includes("@") ? rawInput : `${rawInput}@simaroon.local`;
-      const password = document.getElementById("loginPassword").value;
-
-      const { error } = await window.sb.auth.signInWithPassword({ email, password });
-      btn.disabled = false;
-      btn.textContent = "Masuk ke Dashboard";
-
-      if (error) {
-        window.SiMaroonTheme.showAlert(authAlert, `Login gagal: NRP/Email atau password salah.`, "error");
+      if (!rawInput || !password) {
+        window.SiMaroonTheme.showAlert(authAlert, "NRP/Email dan password wajib diisi.", "error");
         return;
       }
 
-      const sessionData = await this.getSessionAndProfile();
-      onAuthenticated(sessionData);
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Memproses...";
+      }
+
+      const email = rawInput.includes("@") ? rawInput : `${rawInput}@simaroon.local`;
+
+      try {
+        const { error } = await window.sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          window.SiMaroonTheme.showAlert(authAlert, "Login gagal: NRP/Email atau password salah.", "error");
+          return;
+        }
+
+        const sessionData = await this.getSessionAndProfile();
+        if (!sessionData) {
+          window.SiMaroonTheme.showAlert(authAlert, "Sesi login tidak ditemukan. Coba muat ulang halaman.", "error");
+          return;
+        }
+
+        onAuthenticated(sessionData);
+      } catch (err) {
+        console.error("Login error:", err);
+        window.SiMaroonTheme.showAlert(
+          authAlert,
+          err?.message || "Terjadi kendala saat login. Cek Console (F12).",
+          "error"
+        );
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Masuk ke Dashboard";
+        }
+      }
     });
   }
 };
