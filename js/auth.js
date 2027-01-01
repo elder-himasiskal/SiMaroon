@@ -49,19 +49,14 @@ window.SiMaroonAuth = {
     const chip = document.getElementById("userChip");
     const badge = document.getElementById("userRoleBadge");
     const nameEl = document.getElementById("userNameTop");
-    const adminLink = document.getElementById("adminPageLink");
 
     if (!this.profile || !chip) return;
     chip.classList.remove("hidden");
-    if (badge) badge.textContent = this.profile.role;
+    if (badge) badge.textContent = this.profile.role.toUpperCase();
     if (nameEl) nameEl.textContent = this.profile.nama;
-    if (adminLink) {
-      if (this.profile.role === "admin") adminLink.classList.remove("hidden");
-      else adminLink.classList.add("hidden");
-    }
   },
 
-  initLoginPage(onAuthenticated) {
+  initLoginPage(onPesertaAuthenticated) {
     const loginForm = document.getElementById("loginForm");
     const authAlert = document.getElementById("authAlert");
 
@@ -98,7 +93,13 @@ window.SiMaroonAuth = {
           return;
         }
 
-        onAuthenticated(sessionData);
+        // Redirect otomatis: Admin langsung ke admin.html
+        if (sessionData.profile.role === "admin") {
+          window.location.href = "./admin.html";
+          return;
+        }
+
+        onPesertaAuthenticated(sessionData);
       } catch (err) {
         console.error("Login error:", err);
         window.SiMaroonTheme.showAlert(

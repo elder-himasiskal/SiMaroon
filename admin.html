@@ -3,29 +3,46 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel Admin — SiMaroon</title>
+  <title>SiMaroon — Panel Admin</title>
   <link rel="stylesheet" href="./css/theme.css" />
   <link rel="stylesheet" href="./css/dashboard.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tab-btn {
+      padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border, #334155);
+      background: var(--surface, #1e293b); color: var(--text, #f8fafc); cursor: pointer; font-weight: 600; font-size: 0.9rem;
+    }
+    .tab-btn.active { background: #991b1b; border-color: #991b1b; color: #fff; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border, #334155); text-align: left; font-size: 0.9rem; }
+    th { opacity: 0.85; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; cursor: pointer; border: none; font-weight: 600; margin-right: 4px; }
+    .btn-ok { background: #065f46; color: #fff; }
+    .btn-no { background: #991b1b; color: #fff; }
+    .btn-secondary { background: #334155; color: #f8fafc; }
+    .badge-status { padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+    .badge-buka, .badge-disetujui { background: #065f46; color: #a7f3d0; }
+    .badge-tutup { background: #3f3f46; color: #d4d4d8; }
+    .badge-menunggu { background: #92400e; color: #fde68a; }
+    .badge-ditolak { background: #991b1b; color: #fecaca; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .hidden { display: none !important; }
+  </style>
 </head>
 <body data-page="admin">
   <header class="topbar">
-    <a href="./index.html" class="brand-link">
-      <img src="./assets/images/logo-himasiskal.png" alt="Logo Himasiskal ITS" class="brand-logo" />
-      <div class="brand-text">
-        <span class="brand-title">SiMaroon Admin</span>
-        <span class="brand-subtitle">Himasiskal FTK ITS</span>
+    <div class="topbar-left">
+      <img src="./assets/images/logo-himasiskal.png" alt="Logo Himasiskal" class="topbar-logo" />
+      <div>
+        <div class="topbar-title">SiMaroon Admin</div>
+        <div class="topbar-sub">Panel Panitia — Himasiskal FTK ITS</div>
       </div>
-    </a>
-
+    </div>
     <div class="topbar-right">
-      <a href="./index.html" class="btn-link-nav">← Portal Peserta</a>
-      <button id="themeToggle" class="btn-icon" title="Ganti Tema" aria-label="Ganti Tema">🌙</button>
+      <button id="themeToggle" class="icon-btn" title="Ganti Tema">🌙</button>
       <div id="userChip" class="user-chip hidden">
-        <span id="userRoleBadge" class="badge-role">admin</span>
+        <span id="userRoleBadge" class="role-badge">ADMIN</span>
         <span id="userNameTop" class="user-name-top">Admin</span>
         <button id="logoutBtn" class="btn-logout">Keluar</button>
       </div>
@@ -33,40 +50,219 @@
   </header>
 
   <main class="container">
-    <div id="adminDenied" class="card hidden">
-      <h3>Akses Ditolak</h3>
-      <p class="muted">Halaman ini khusus untuk akun dengan role <code>admin</code>.</p>
-    </div>
+    <div id="adminAlert" class="alert hidden"></div>
 
-    <div id="adminContent" class="card hidden">
-      <div class="card-head-row">
-        <div>
-          <h3>Rekap Semua Presensi</h3>
-          <p class="muted">Data real-time dari Supabase (terproteksi RLS).</p>
+    <!-- 6 TAB MENU ADMIN -->
+    <nav class="tab-bar">
+      <button class="tab-btn active" data-tab="adm-akun">1. Kelola Akun Peserta</button>
+      <button class="tab-btn" data-tab="adm-aktivitas">2. Kelola Aktivitas</button>
+      <button class="tab-btn" data-tab="adm-presensi">3. Pantau Presensi</button>
+      <button class="tab-btn" data-tab="adm-tugas">4. Kelola Tugas</button>
+      <button class="tab-btn" data-tab="adm-pengumpulan">5. Pantau Pengumpulan</button>
+      <button class="tab-btn" data-tab="adm-rapor">6. Rapor</button>
+    </nav>
+
+    <!-- 1. KELOLA AKUN PESERTA -->
+    <section id="adm-akun" class="tab-panel">
+      <div class="card">
+        <h3>Kelola Akun Peserta</h3>
+        <p class="muted">Daftar peserta terdaftar. Admin dapat mereset password peserta ke password default.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>NRP</th>
+                <th>Nama</th>
+                <th>Kelompok</th>
+                <th>Email Login</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="adminAkunBody"></tbody>
+          </table>
         </div>
-        <button id="refreshAdminBtn" class="btn-secondary">↻ Muat Ulang</button>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Tanggal</th>
-              <th>Kegiatan</th>
-              <th>Kelompok</th>
-              <th>Nama</th>
-              <th>Status</th>
-              <th>Bukti</th>
-              <th>Catatan</th>
-            </tr>
-          </thead>
-          <tbody id="adminTableBody">
-            <tr><td colspan="7" class="center muted">Memuat data...</td></tr>
-          </tbody>
-        </table>
+    </section>
+
+    <!-- 2. KELOLA AKTIVITAS -->
+    <section id="adm-aktivitas" class="tab-panel hidden">
+      <div class="card" style="margin-bottom: 16px;">
+        <h3>Tambah Aktivitas Baru</h3>
+        <form id="formTambahAktivitas" class="form-stack" style="margin-top: 12px;">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="aktJudul">Judul Aktivitas</label>
+              <input type="text" id="aktJudul" placeholder="Contoh: Forum Komunal 2" required />
+            </div>
+            <div class="form-group">
+              <label for="aktTanggal">Tanggal</label>
+              <input type="date" id="aktTanggal" required />
+            </div>
+            <div class="form-group">
+              <label for="aktWaktu">Waktu</label>
+              <input type="text" id="aktWaktu" placeholder="08:00 - 11:00" />
+            </div>
+            <div class="form-group">
+              <label for="aktStatus">Status</label>
+              <select id="aktStatus">
+                <option value="buka">Buka</option>
+                <option value="tutup">Tutup</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="aktDeskripsi">Deskripsi</label>
+            <textarea id="aktDeskripsi" rows="2" placeholder="Keterangan singkat aktivitas..."></textarea>
+          </div>
+          <button type="submit" class="btn-primary">Simpan Aktivitas</button>
+        </form>
       </div>
-    </div>
+
+      <div class="card">
+        <h3>Daftar Aktivitas</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Judul</th>
+                <th>Tanggal</th>
+                <th>Waktu</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="adminAktivitasBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PANTAU PRESENSI -->
+    <section id="adm-presensi" class="tab-panel hidden">
+      <div class="card">
+        <h3>Pantau Presensi Peserta</h3>
+        <div class="form-group" style="max-width: 320px; margin-top: 10px;">
+          <label for="filterAktivitasPresensi">Filter Aktivitas</label>
+          <select id="filterAktivitasPresensi"></select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>NRP</th>
+                <th>Nama</th>
+                <th>Kelompok</th>
+                <th>Aktivitas</th>
+                <th>Status</th>
+                <th>Bukti</th>
+              </tr>
+            </thead>
+            <tbody id="adminPresensiBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. KELOLA TUGAS -->
+    <section id="adm-tugas" class="tab-panel hidden">
+      <div class="card" style="margin-bottom: 16px;">
+        <h3>Tambah Tugas Baru</h3>
+        <form id="formTambahTugas" class="form-stack" style="margin-top: 12px;">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="tgsJudul">Judul Tugas</label>
+              <input type="text" id="tgsJudul" placeholder="Contoh: Resume Materi 1" required />
+            </div>
+            <div class="form-group">
+              <label for="tgsDeadline">Deadline</label>
+              <input type="datetime-local" id="tgsDeadline" required />
+            </div>
+            <div class="form-group">
+              <label for="tgsTipe">Tipe Pengumpulan</label>
+              <select id="tgsTipe">
+                <option value="file_atau_link">File atau Link</option>
+                <option value="file">File saja</option>
+                <option value="link">Link saja</option>
+                <option value="teks">Teks langsung</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="tgsInstruksi">Instruksi Tugas</label>
+            <textarea id="tgsInstruksi" rows="2" placeholder="Jelaskan ketentuan pengumpulan..."></textarea>
+          </div>
+          <button type="submit" class="btn-primary">Simpan Tugas</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Daftar Tugas</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Judul</th>
+                <th>Deadline</th>
+                <th>Format</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="adminTugasBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. PANTAU PENGUMPULAN TUGAS -->
+    <section id="adm-pengumpulan" class="tab-panel hidden">
+      <div class="card">
+        <h3>Pantau Pengumpulan Tugas</h3>
+        <p class="muted">Periksa bukti pengumpulan peserta, lalu pilih Setujui atau Tolak.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>NRP / Nama</th>
+                <th>Tugas</th>
+                <th>Bukti</th>
+                <th>Status</th>
+                <th>Aksi Admin</th>
+              </tr>
+            </thead>
+            <tbody id="adminPengumpulanBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. RAPOR -->
+    <section id="adm-rapor" class="tab-panel hidden">
+      <div class="card">
+        <h3>Rapor Peserta (Placeholder)</h3>
+        <p class="muted">
+          Struktur penilaian dan bobot (presensi, tugas, dan komponen lain) belum ditentukan.
+          Menu ini siap diisi rumus perhitungan begitu skema rapor sudah fixed.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>NRP</th>
+                <th>Nama</th>
+                <th>Kelompok</th>
+                <th>Nilai Presensi</th>
+                <th>Nilai Tugas</th>
+                <th>Nilai Akhir</th>
+              </tr>
+            </thead>
+            <tbody id="adminRaporBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./js/config.js"></script>
   <script src="./js/auth.js"></script>
   <script src="./js/admin.js"></script>

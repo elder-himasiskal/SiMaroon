@@ -3,29 +3,51 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SiMaroon — Portal Character Building 2026</title>
+  <title>SiMaroon — Portal Peserta</title>
   <link rel="stylesheet" href="./css/theme.css" />
   <link rel="stylesheet" href="./css/dashboard.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tab-btn {
+      padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border, #334155);
+      background: var(--surface, #1e293b); color: var(--text, #f8fafc); cursor: pointer; font-weight: 600;
+    }
+    .tab-btn.active { background: #991b1b; border-color: #991b1b; color: #fff; }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .item-card {
+      padding: 16px; border-radius: 12px; border: 1px solid var(--border, #334155);
+      background: var(--surface, #1e293b); display: flex; flex-direction: column; gap: 10px;
+    }
+    .badge-status {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; width: fit-content;
+    }
+    .badge-buka { background: #065f46; color: #a7f3d0; }
+    .badge-tutup { background: #3f3f46; color: #d4d4d8; }
+    .badge-menunggu { background: #92400e; color: #fde68a; }
+    .badge-disetujui { background: #065f46; color: #a7f3d0; }
+    .badge-ditolak { background: #991b1b; color: #fecaca; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border, #334155); text-align: left; }
+    th { font-size: 0.85rem; opacity: 0.85; }
+    .btn-sm { padding: 7px 12px; font-size: 0.85rem; border-radius: 8px; cursor: pointer; border: none; font-weight: 600; }
+    .btn-secondary { background: #334155; color: #f8fafc; }
+    .hidden { display: none !important; }
+  </style>
 </head>
 <body data-page="portal">
   <header class="topbar">
-    <a href="./index.html" class="brand-link">
-      <img src="./assets/images/logo-himasiskal.png" alt="Logo Himasiskal ITS" class="brand-logo" />
-      <div class="brand-text">
-        <span class="brand-title">SiMaroon</span>
-        <span class="brand-subtitle">Himasiskal FTK ITS</span>
+    <div class="topbar-left">
+      <img src="./assets/images/logo-himasiskal.png" alt="Logo Himasiskal" class="topbar-logo" />
+      <div>
+        <div class="topbar-title">SiMaroon</div>
+        <div class="topbar-sub">Himasiskal FTK ITS</div>
       </div>
-    </a>
-
+    </div>
     <div class="topbar-right">
-      <button id="themeToggle" class="btn-icon" title="Ganti Tema" aria-label="Ganti Tema">🌙</button>
+      <button id="themeToggle" class="icon-btn" title="Ganti Tema">🌙</button>
       <div id="userChip" class="user-chip hidden">
-        <a id="adminPageLink" href="./admin.html" class="btn-link-nav hidden">Panel Admin</a>
-        <span id="userRoleBadge" class="badge-role">peserta</span>
+        <span id="userRoleBadge" class="role-badge">PESERTA</span>
         <span id="userNameTop" class="user-name-top">User</span>
         <button id="logoutBtn" class="btn-logout">Keluar</button>
       </div>
@@ -33,7 +55,7 @@
   </header>
 
   <main class="container">
-    <!-- ==================== AUTH SECTION (LOGIN ONLY) ==================== -->
+    <!-- AUTH SECTION -->
     <section id="authSection" class="auth-wrapper">
       <div class="card auth-card">
         <div class="auth-header">
@@ -57,97 +79,121 @@
         </form>
 
         <p class="muted center" style="margin-top: 14px;">
-          Akun peserta & admin dikelola panitia. Hubungi admin jika ada kendala login.
+          Akun peserta &amp; admin dikelola panitia. Hubungi admin jika ada kendala login.
         </p>
       </div>
     </section>
 
-    <!-- ==================== DASHBOARD SECTION ==================== -->
+    <!-- DASHBOARD PESERTA -->
     <section id="dashboardSection" class="hidden">
-      <div class="card welcome-card">
+      <div class="card welcome-card" style="margin-bottom: 18px;">
         <div>
           <h2 id="welcomeTitle">Halo, Peserta!</h2>
-          <p id="welcomeMeta" class="muted">Kelompok • NRP</p>
+          <p id="welcomeSub" class="muted">Kelompok - • NRP -</p>
         </div>
-        <span class="status-pill">Supabase + Sheets Mirror Aktif</span>
+        <span class="status-pill">Portal Peserta Aktif</span>
       </div>
 
-      <nav class="nav-tabs">
-        <button class="nav-tab active" data-target="viewPresensi">📝 Presensi</button>
-        <button class="nav-tab" data-target="viewRiwayat">📋 Riwayat Saya</button>
+      <!-- 3 TAB MENU PESERTA -->
+      <nav class="tab-bar">
+        <button class="tab-btn active" data-tab="tab-aktivitas">1. Aktivitas (Presensi)</button>
+        <button class="tab-btn" data-tab="tab-tugas">2. Tugas</button>
+        <button class="tab-btn" data-tab="tab-nilai">3. Rekap Nilai</button>
       </nav>
 
-      <div id="viewPresensi" class="tab-view">
-        <div class="card">
-          <div class="card-head">
-            <h3>Form Presensi Kegiatan</h3>
-            <p class="muted">Identitas otomatis terkunci sesuai akun. Bukti diunggah ke Google Drive & data di-mirror ke Google Sheets.</p>
+      <!-- TAB 1: AKTIVITAS (PRESENSI) -->
+      <div id="tab-aktivitas" class="tab-panel">
+        <div class="card" style="margin-bottom: 16px;">
+          <h3>Daftar Aktivitas</h3>
+          <p class="muted">Pilih aktivitas yang sedang dibuka oleh admin untuk melakukan presensi.</p>
+          <div id="pesertaAktivitasList" class="grid-cards" style="margin-top: 14px;"></div>
+        </div>
+
+        <!-- Form Presensi (Muncul saat aktivitas diklik) -->
+        <div id="formPresensiCard" class="card hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div>
+              <h3 id="presensiAktivitasJudul">Presensi Kegiatan</h3>
+              <p id="presensiAktivitasMeta" class="muted"></p>
+            </div>
+            <button type="button" id="tutupFormPresensiBtn" class="btn-sm btn-secondary">Tutup</button>
           </div>
           <div id="presensiAlert" class="alert hidden"></div>
-          <form id="presensiForm" class="form-grid">
+          <form id="presensiForm" class="form-stack">
+            <input type="hidden" id="presensiAktivitasId" />
             <div class="form-group">
-              <label for="kegiatan">Nama Kegiatan</label>
-              <input type="text" id="kegiatan" placeholder="Contoh: Forum Komunal 1" required />
-            </div>
-            <div class="form-group">
-              <label for="tanggal">Tanggal</label>
-              <input type="date" id="tanggal" required />
-            </div>
-            <div class="form-group">
-              <label for="kelompok">Kelompok (Terkunci)</label>
-              <input type="text" id="kelompok" readonly />
-            </div>
-            <div class="form-group">
-              <label for="nama">Nama Peserta (Terkunci)</label>
-              <input type="text" id="nama" readonly />
-            </div>
-            <div class="form-group">
-              <label for="status">Status Kehadiran</label>
-              <select id="status" required>
+              <label for="presensiStatus">Status Kehadiran</label>
+              <select id="presensiStatus" required>
                 <option value="Hadir">Hadir</option>
-                <option value="Sakit">Sakit</option>
                 <option value="Izin">Izin</option>
+                <option value="Sakit">Sakit</option>
               </select>
             </div>
             <div class="form-group">
-              <label id="buktiLabel" for="buktiFile">Upload Bukti Foto (JPG/PNG)</label>
-              <input type="file" id="buktiFile" accept="image/*" required />
-              <small id="buktiHint" class="muted">Wajib foto kehadiran jika Hadir.</small>
+              <label for="presensiBukti">Upload Bukti (JPG/PNG/PDF)</label>
+              <input type="file" id="presensiBukti" accept=".jpg,.jpeg,.png,.pdf" />
             </div>
-            <div class="form-group full-width">
-              <label for="catatan">Catatan (Opsional)</label>
-              <textarea id="catatan" rows="2" placeholder="Tambahkan keterangan jika diperlukan..."></textarea>
+            <div class="form-group">
+              <label for="presensiCatatan">Catatan (Opsional)</label>
+              <textarea id="presensiCatatan" rows="2" placeholder="Tambahkan keterangan jika diperlukan..."></textarea>
             </div>
-            <div class="form-group full-width">
-              <button type="submit" id="submitPresensiBtn" class="btn-primary">Kirim Presensi</button>
-            </div>
+            <button type="submit" class="btn-primary">Kirim Presensi</button>
           </form>
         </div>
       </div>
 
-      <div id="viewRiwayat" class="tab-view hidden">
+      <!-- TAB 2: TUGAS -->
+      <div id="tab-tugas" class="tab-panel hidden">
         <div class="card">
-          <div class="card-head-row">
+          <h3>Daftar Tugas &amp; Pengumpulan</h3>
+          <p class="muted">Informasi tugas dan format pengumpulan mengikuti pengaturan dari admin.</p>
+          <div id="pesertaTugasList" class="grid-cards" style="margin-top: 14px;"></div>
+        </div>
+
+        <div id="formTugasCard" class="card hidden" style="margin-top: 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
             <div>
-              <h3>Riwayat Presensi Saya</h3>
-              <p class="muted">Data ditarik langsung dari database Supabase.</p>
+              <h3 id="tugasJudulForm">Kumpulkan Tugas</h3>
+              <p id="tugasMetaForm" class="muted"></p>
             </div>
-            <button id="refreshRiwayatBtn" class="btn-secondary">↻ Muat Ulang</button>
+            <button type="button" id="tutupFormTugasBtn" class="btn-sm btn-secondary">Tutup</button>
           </div>
+          <div id="tugasAlert" class="alert hidden"></div>
+          <form id="tugasForm" class="form-stack">
+            <input type="hidden" id="tugasIdInput" />
+            <div class="form-group" id="groupLinkTugas">
+              <label for="tugasLink">Link Pengumpulan (Google Drive / Lainnya)</label>
+              <input type="url" id="tugasLink" placeholder="https://drive.google.com/..." />
+            </div>
+            <div class="form-group" id="groupFileTugas">
+              <label for="tugasFile">Upload File Tugas (Opsional jika pakai link)</label>
+              <input type="file" id="tugasFile" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
+            </div>
+            <div class="form-group">
+              <label for="tugasCatatan">Catatan Peserta (Opsional)</label>
+              <textarea id="tugasCatatan" rows="2" placeholder="Catatan tambahan untuk panitia..."></textarea>
+            </div>
+            <button type="submit" class="btn-primary">Kirim Pengumpulan Tugas</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- TAB 3: REKAP NILAI -->
+      <div id="tab-nilai" class="tab-panel hidden">
+        <div class="card">
+          <h3>Rekap Nilai &amp; Rapor</h3>
+          <p class="muted">Rincian nilai dan bobot akhir akan otomatis tersinkron setelah sistem Rapor ditentukan panitia.</p>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Tanggal</th>
-                  <th>Kegiatan</th>
+                  <th>Komponen</th>
                   <th>Status</th>
-                  <th>Bukti</th>
+                  <th>Nilai</th>
                   <th>Catatan</th>
                 </tr>
               </thead>
-              <tbody id="riwayatTableBody">
-                <tr><td colspan="5" class="center muted">Belum ada data.</td></tr>
-              </tbody>
+              <tbody id="pesertaNilaiBody"></tbody>
             </table>
           </div>
         </div>
@@ -155,44 +201,9 @@
     </section>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./js/config.js"></script>
-  <script src="./js/data-kelompok.js"></script>
   <script src="./js/auth.js"></script>
-  <script src="./js/presensi.js"></script>
-  <script>
-    document.addEventListener("DOMContentLoaded", async () => {
-      window.SiMaroonTheme.init();
-      window.SiMaroonAuth.bindTopbar();
-
-      const mountDashboard = (sessionData) => {
-        if (!sessionData) return;
-        const { user, profile } = sessionData;
-        document.getElementById("authSection").classList.add("hidden");
-        document.getElementById("dashboardSection").classList.remove("hidden");
-        window.SiMaroonAuth.renderChip();
-
-        document.getElementById("welcomeTitle").textContent = `Halo, ${profile.nama}!`;
-        document.getElementById("welcomeMeta").textContent = `${profile.kelompok || "-"} • NRP ${profile.nrp || "-"}`;
-
-        document.querySelectorAll(".nav-tab").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            document.querySelectorAll(".nav-tab").forEach((b) => b.classList.remove("active"));
-            document.querySelectorAll(".tab-view").forEach((v) => v.classList.add("hidden"));
-            btn.classList.add("active");
-            document.getElementById(btn.dataset.target)?.classList.remove("hidden");
-            if (btn.dataset.target === "viewRiwayat") {
-              window.SiMaroonPresensi.loadRiwayat(user.id);
-            }
-          });
-        });
-
-        window.SiMaroonPresensi.init(profile, user);
-      };
-
-      window.SiMaroonAuth.initLoginPage(mountDashboard);
-      const existing = await window.SiMaroonAuth.getSessionAndProfile();
-      if (existing) mountDashboard(existing);
-    });
-  </script>
+  <script src="./js/peserta.js"></script>
 </body>
 </html>
