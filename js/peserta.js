@@ -1,52 +1,10 @@
 (function () {
-  // Data sementara untuk preview tampilan (nanti disambungkan ke Supabase)
-  const mockAktivitas = [
-    {
-      id: "akt-1",
-      judul: "Forum Komunal 1",
-      tanggal: "2027-01-05",
-      waktu: "08:00 - 11:00",
-      status: "buka",
-      deskripsi: "Pembukaan dan pemaparan materi awal Character Building 2026.",
-      sudahPresensi: false
-    },
-    {
-      id: "akt-2",
-      judul: "FGD Kelompok",
-      tanggal: "2027-01-12",
-      waktu: "13:00 - 15:30",
-      status: "tutup",
-      deskripsi: "Diskusi studi kasus bersama pemandu kelompok.",
-      sudahPresensi: true
-    }
-  ];
-
-  const mockTugas = [
-    {
-      id: "tgs-1",
-      judul: "Essay Refleksi Diri",
-      deadline: "2027-01-08 23:59",
-      tipe: "file_atau_link",
-      statusTugas: "buka",
-      statusKumpul: "menunggu",
-      instruksi: "Tulis refleksi minimal 500 kata dalam format PDF."
-    },
-    {
-      id: "tgs-2",
-      judul: "Poster Kelompok",
-      deadline: "2027-01-15 23:59",
-      tipe: "link",
-      statusTugas: "buka",
-      statusKumpul: "belum",
-      instruksi: "Kumpulkan link Google Drive poster resolusi tinggi."
-    }
-  ];
-
-  const mockNilai = [
-    { komponen: "Presensi Aktivitas", status: "Terpantau", nilai: "-", catatan: "Menunggu pembobotan" },
-    { komponen: "Essay Refleksi Diri", status: "Menunggu Review", nilai: "-", catatan: "Belum dinilai" },
-    { komponen: "Poster Kelompok", status: "Belum Mengumpulkan", nilai: "-", catatan: "-" }
-  ];
+  let currentUser = null;
+  let currentProfile = null;
+  let aktivitasList = [];
+  let presensiSaya = [];
+  let tugasList = [];
+  let pengumpulanSaya = [];
 
   function bindTabs() {
     const btns = document.querySelectorAll(".tab-btn");
@@ -61,33 +19,54 @@
     });
   }
 
+  async function loadAllData() {
+    const [aktRes, presRes, tgsRes, kumpRes] = await Promise.all([
+      window.sb.from("aktivitas").select("*").order("tanggal", { ascending: false }),
+      window.sb.from("presensi").select("*").eq("user_id", currentUser.id),
+      window.sb.from("tugas").select("*").order("created_at", { ascending: false }),
+      window.sb.from("pengumpulan_tugas").select("*").eq("user_id", currentUser.id)
+    ]);
+
+    aktivitasList = aktRes.data || [];
+    presensiSaya = presRes.data || [];
+    tugasList = tgsRes.data || [];
+    pengumpulanSaya = kumpRes.data || [];
+  }
+
   function renderAktivitas() {
     const wrap = document.getElementById("pesertaAktivitasList");
     if (!wrap) return;
-    wrap.innerHTML = mockAktivitas.map((a) => `
-      <div class="item-card">
-        <span class="badge-status ${a.status === "buka" ? "badge-buka" : "badge-tutup"}">
-          ${a.status === "buka" ? "DIBUKA" : "DITUTUP"}
-        </span>
-        <h4>${a.judul}</h4>
-        <p class="muted" style="font-size:0.85rem;">${a.tanggal} • ${a.waktu}</p>
-        <p style="font-size:0.9rem;">${a.deskripsi}</p>
-        <button class="btn-sm ${a.status === "buka" ? "btn-primary" : "btn-secondary"}"
-          data-open-akt="${a.id}" ${a.status !== "buka" ? "disabled" : ""}>
-          ${a.sudahPresensi ? "Sudah Presensi" : (a.status === "buka" ? "Isi Presensi" : "Presensi Ditutup")}
-        </button>
-      </div>
-    `).join("");
+    if (!aktivitasList.length) {
+      wrap.innerHTML = `<p class="muted">Belum ada aktivitas yang ditambahkan admin.</p>`;
+      return;
+    }
+
+    const doneIds = new Set(presensiSaya.map((p) => p.aktivitas_id).filter(Boolean));
+    wrap.innerHTML = aktivitasList.map((a) => {
+      const sudah = doneIds.has(a.id);
+      const buka = a.status === "buka";
+      return `
+        <div class="item-card">
+          <span class="badge-status ${buka ? "badge-buka" : "badge-tutup"}">${buka ? "DIBUKA" : "DITUTUP"}</span>
+          <h4>${a.judul}</h4>
+          <p class="muted" style="font-size:0.85rem;">${a.tanggal}${a.waktu ? ` • ${a.waktu}` : ""}</p>
+          <p style="font-size:0.9rem;">${a.deskripsi || "-"}</p>
+          <button class="btn-sm ${buka && !sudah ? "btn-primary" : "btn-secondary"}"
+            data-open-akt="${a.id}" ${!buka || sudah ? "disabled" : ""}>
+            ${sudah ? "Sudah Presensi" : (buka ? "Isi Presensi" : "Ditutup")}
+          </button>
+        </div>
+      `;
+    }).join("");
 
     wrap.querySelectorAll("[data-open-akt]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const item = mockAktivitas.find((x) => x.id === btn.dataset.openAkt);
+        const item = aktivitasList.find((x) => x.id === btn.dataset.openAkt);
         if (!item) return;
         document.getElementById("presensiAktivitasId").value = item.id;
         document.getElementById("presensiAktivitasJudul").textContent = `Presensi: ${item.judul}`;
-        document.getElementById("presensiAktivitasMeta").textContent = `${item.tanggal} • ${item.waktu}`;
+        document.getElementById("presensiAktivitasMeta").textContent = `${item.tanggal}${item.waktu ? ` • ${item.waktu}` : ""}`;
         document.getElementById("formPresensiCard").classList.remove("hidden");
-        document.getElementById("formPresensiCard").scrollIntoView({ behavior: "smooth" });
       });
     });
   }
@@ -95,21 +74,29 @@
   function renderTugas() {
     const wrap = document.getElementById("pesertaTugasList");
     if (!wrap) return;
-    wrap.innerHTML = mockTugas.map((t) => {
-      let labelStatus = "Belum Kumpul";
-      let cls = "badge-tutup";
-      if (t.statusKumpul === "menunggu") { labelStatus = "Menunggu Review"; cls = "badge-menunggu"; }
-      if (t.statusKumpul === "disetujui") { labelStatus = "Disetujui"; cls = "badge-disetujui"; }
-      if (t.statusKumpul === "ditolak") { labelStatus = "Ditolak (Revisi)"; cls = "badge-ditolak"; }
+    if (!tugasList.length) {
+      wrap.innerHTML = `<p class="muted">Belum ada tugas yang ditambahkan admin.</p>`;
+      return;
+    }
+
+    const byTugas = new Map(pengumpulanSaya.map((k) => [k.tugas_id, k]));
+    wrap.innerHTML = tugasList.map((t) => {
+      const sub = byTugas.get(t.id);
+      const status = sub?.status || "belum";
+      const cls = status === "disetujui" ? "badge-disetujui"
+        : status === "ditolak" ? "badge-ditolak"
+        : status === "menunggu" ? "badge-menunggu" : "badge-tutup";
+      const label = status === "belum" ? "Belum Kumpul" : status.toUpperCase();
 
       return `
         <div class="item-card">
-          <span class="badge-status ${cls}">${labelStatus}</span>
+          <span class="badge-status ${cls}">${label}</span>
           <h4>${t.judul}</h4>
-          <p class="muted" style="font-size:0.85rem;">Deadline: ${t.deadline}</p>
-          <p style="font-size:0.9rem;">${t.instruksi}</p>
-          <button class="btn-sm btn-primary" data-open-tugas="${t.id}">
-            ${t.statusKumpul === "belum" ? "Kumpulkan Tugas" : "Lihat / Ubah Pengumpulan"}
+          <p class="muted" style="font-size:0.85rem;">Deadline: ${t.deadline ? new Date(t.deadline).toLocaleString("id-ID") : "-"}</p>
+          <p style="font-size:0.9rem;">${t.instruksi || t.deskripsi || "-"}</p>
+          ${sub?.catatan_admin ? `<p class="muted" style="font-size:0.85rem;">Catatan admin: ${sub.catatan_admin}</p>` : ""}
+          <button class="btn-sm btn-primary" data-open-tugas="${t.id}" ${t.status !== "buka" ? "disabled" : ""}>
+            ${t.status !== "buka" ? "Ditutup" : (sub ? "Perbarui Pengumpulan" : "Kumpulkan Tugas")}
           </button>
         </div>
       `;
@@ -117,13 +104,16 @@
 
     wrap.querySelectorAll("[data-open-tugas]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const item = mockTugas.find((x) => x.id === btn.dataset.openTugas);
+        const item = tugasList.find((x) => x.id === btn.dataset.openTugas);
         if (!item) return;
+        const existing = pengumpulanSaya.find((k) => k.tugas_id === item.id);
         document.getElementById("tugasIdInput").value = item.id;
         document.getElementById("tugasJudulForm").textContent = item.judul;
-        document.getElementById("tugasMetaForm").textContent = `Deadline: ${item.deadline} • Format: ${item.tipe}`;
+        document.getElementById("tugasMetaForm").textContent = `Format: ${item.tipe_pengumpulan}`;
+        document.getElementById("tugasLink").value = existing?.link_bukti || "";
+        document.getElementById("tugasCatatan").value = existing?.catatan_peserta || "";
+        document.getElementById("groupLinkTugas").classList.toggle("hidden", item.tipe_pengumpulan === "teks");
         document.getElementById("formTugasCard").classList.remove("hidden");
-        document.getElementById("formTugasCard").scrollIntoView({ behavior: "smooth" });
       });
     });
   }
@@ -131,30 +121,42 @@
   function renderNilai() {
     const tbody = document.getElementById("pesertaNilaiBody");
     if (!tbody) return;
-    tbody.innerHTML = mockNilai.map((n) => `
-      <tr>
-        <td>${n.komponen}</td>
-        <td>${n.status}</td>
-        <td>${n.nilai}</td>
-        <td>${n.catatan}</td>
-      </tr>
-    `).join("");
+    if (!tugasList.length) {
+      tbody.innerHTML = `<tr><td colspan="4" class="muted">Belum ada data nilai.</td></tr>`;
+      return;
+    }
+    const byTugas = new Map(pengumpulanSaya.map((k) => [k.tugas_id, k]));
+    tbody.innerHTML = tugasList.map((t) => {
+      const sub = byTugas.get(t.id);
+      return `
+        <tr>
+          <td>${t.judul}</td>
+          <td>${sub ? sub.status : "belum"}</td>
+          <td>${sub?.nilai ?? "-"}</td>
+          <td>${sub?.catatan_admin || "-"}</td>
+        </tr>
+      `;
+    }).join("");
   }
 
-  function mountDashboard(sessionData) {
-    const { profile } = sessionData;
+  async function mountDashboard(sessionData) {
+    const { user, profile } = sessionData;
     if (profile.role === "admin") {
       window.location.href = "./admin.html";
       return;
     }
 
+    currentUser = user;
+    currentProfile = profile;
+
     document.getElementById("authSection")?.classList.add("hidden");
     document.getElementById("dashboardSection")?.classList.remove("hidden");
     document.getElementById("welcomeTitle").textContent = `Halo, ${profile.nama}!`;
-    document.getElementById("welcomeSub").textContent = `Kelompok ${profile.kelompok} • NRP ${profile.nrp}`;
+    document.getElementById("welcomeSub").textContent = `Kelompok ${profile.kelompok || "-"} • NRP ${profile.nrp || "-"}`;
 
     window.SiMaroonAuth.renderChip();
     bindTabs();
+    await loadAllData();
     renderAktivitas();
     renderTugas();
     renderNilai();
@@ -166,22 +168,89 @@
       document.getElementById("formTugasCard").classList.add("hidden");
     });
 
-    document.getElementById("presensiForm")?.addEventListener("submit", (e) => {
+    document.getElementById("presensiForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      window.SiMaroonTheme.showAlert(
-        document.getElementById("presensiAlert"),
-        "Preview: Presensi tersimpan sementara (belum terkirim ke Supabase).",
-        "success"
-      );
+      const alertEl = document.getElementById("presensiAlert");
+      const btn = document.getElementById("submitPresensiBtn");
+      btn.disabled = true;
+
+      const aktivitasId = document.getElementById("presensiAktivitasId").value;
+      const akt = aktivitasList.find((x) => x.id === aktivitasId);
+      const status = document.getElementById("presensiStatus").value;
+      const bukti = document.getElementById("presensiBukti").value.trim();
+      const catatan = document.getElementById("presensiCatatan").value.trim();
+
+      const { error } = await window.sb.from("presensi").insert({
+        user_id: currentUser.id,
+        aktivitas_id: aktivitasId,
+        nama_kegiatan: akt?.judul || "",
+        tanggal: akt?.tanggal || new Date().toISOString().slice(0, 10),
+        status,
+        bukti_url: bukti || null,
+        catatan: catatan || null
+      });
+
+      btn.disabled = false;
+      if (error) {
+        window.SiMaroonTheme.showAlert(alertEl, `Gagal kirim presensi: ${error.message}`, "error");
+        return;
+      }
+
+      if (window.SIMAROON_CONFIG?.GAS_WEB_APP_URL) {
+        fetch(window.SIMAROON_CONFIG.GAS_WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          body: JSON.stringify({
+            type: "presensi",
+            nrp: currentProfile.nrp,
+            nama: currentProfile.nama,
+            kelompok: currentProfile.kelompok,
+            kegiatan: akt?.judul,
+            tanggal: akt?.tanggal,
+            status,
+            bukti,
+            catatan
+          })
+        }).catch(() => {});
+      }
+
+      window.SiMaroonTheme.showAlert(alertEl, "Presensi berhasil dikirim.", "success");
+      e.target.reset();
+      document.getElementById("formPresensiCard").classList.add("hidden");
+      await loadAllData();
+      renderAktivitas();
     });
 
-    document.getElementById("tugasForm")?.addEventListener("submit", (e) => {
+    document.getElementById("tugasForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      window.SiMaroonTheme.showAlert(
-        document.getElementById("tugasAlert"),
-        "Preview: Pengumpulan tugas tersimpan sementara (belum terkirim ke Supabase).",
-        "success"
-      );
+      const alertEl = document.getElementById("tugasAlert");
+      const btn = document.getElementById("submitTugasBtn");
+      btn.disabled = true;
+
+      const tugasId = document.getElementById("tugasIdInput").value;
+      const linkBukti = document.getElementById("tugasLink").value.trim();
+      const catatan = document.getElementById("tugasCatatan").value.trim();
+
+      const { error } = await window.sb.from("pengumpulan_tugas").upsert({
+        tugas_id: tugasId,
+        user_id: currentUser.id,
+        link_bukti: linkBukti || null,
+        catatan_peserta: catatan || null,
+        status: "menunggu",
+        updated_at: new Date().toISOString()
+      }, { onConflict: "tugas_id,user_id" });
+
+      btn.disabled = false;
+      if (error) {
+        window.SiMaroonTheme.showAlert(alertEl, `Gagal kirim tugas: ${error.message}`, "error");
+        return;
+      }
+
+      window.SiMaroonTheme.showAlert(alertEl, "Tugas berhasil dikumpulkan.", "success");
+      document.getElementById("formTugasCard").classList.add("hidden");
+      await loadAllData();
+      renderTugas();
+      renderNilai();
     });
   }
 

@@ -7,6 +7,12 @@
   <link rel="stylesheet" href="./css/theme.css" />
   <link rel="stylesheet" href="./css/dashboard.css" />
   <style>
+    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-logo { width: 42px; height: 42px; object-fit: contain; border-radius: 8px; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .icon-btn { width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+    .auth-logo { width: 72px; height: 72px; object-fit: contain; margin: 0 auto 10px; display: block; }
     .tab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
     .tab-btn {
       padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border, #334155);
@@ -18,27 +24,17 @@
       padding: 16px; border-radius: 12px; border: 1px solid var(--border, #334155);
       background: var(--surface, #1e293b); display: flex; flex-direction: column; gap: 10px;
     }
-    .badge-status {
-      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; width: fit-content;
-    }
-    .badge-buka { background: #065f46; color: #a7f3d0; }
+    .badge-status { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; width: fit-content; }
+    .badge-buka, .badge-disetujui { background: #065f46; color: #a7f3d0; }
     .badge-tutup { background: #3f3f46; color: #d4d4d8; }
     .badge-menunggu { background: #92400e; color: #fde68a; }
-    .badge-disetujui { background: #065f46; color: #a7f3d0; }
     .badge-ditolak { background: #991b1b; color: #fecaca; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; }
     th, td { padding: 10px 12px; border-bottom: 1px solid var(--border, #334155); text-align: left; }
-    th { font-size: 0.85rem; opacity: 0.85; }
     .btn-sm { padding: 7px 12px; font-size: 0.85rem; border-radius: 8px; cursor: pointer; border: none; font-weight: 600; }
     .btn-secondary { background: #334155; color: #f8fafc; }
     .hidden { display: none !important; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; }
-    .topbar-left { display: flex; align-items: center; gap: 12px; }
-    .topbar-logo { width: 42px; height: 42px; object-fit: contain; border-radius: 8px; }
-    .topbar-right { display: flex; align-items: center; gap: 10px; }
-    .icon-btn { width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-    .auth-logo { width: 72px; height: 72px; object-fit: contain; margin: 0 auto 10px; display: block; }
   </style>
 </head>
 <body data-page="portal">
@@ -61,7 +57,6 @@
   </header>
 
   <main class="container">
-    <!-- AUTH SECTION -->
     <section id="authSection" class="auth-wrapper">
       <div class="card auth-card">
         <div class="auth-header">
@@ -69,9 +64,7 @@
           <h1>Portal SiMaroon</h1>
           <p>Character Building 2026 — Teknik Sistem Perkapalan FTK ITS</p>
         </div>
-
         <div id="authAlert" class="alert hidden"></div>
-
         <form id="loginForm" class="form-stack">
           <div class="form-group">
             <label for="loginNrp">NRP</label>
@@ -83,14 +76,12 @@
           </div>
           <button type="submit" id="loginSubmitBtn" class="btn-primary">Masuk ke Dashboard</button>
         </form>
-
         <p class="muted center" style="margin-top: 14px;">
           Akun peserta &amp; admin dikelola panitia. Hubungi admin jika ada kendala login.
         </p>
       </div>
     </section>
 
-    <!-- DASHBOARD PESERTA -->
     <section id="dashboardSection" class="hidden">
       <div class="card welcome-card" style="margin-bottom: 18px;">
         <div>
@@ -100,22 +91,19 @@
         <span class="status-pill">Portal Peserta Aktif</span>
       </div>
 
-      <!-- 3 TAB MENU PESERTA -->
       <nav class="tab-bar">
-        <button class="tab-btn active" data-tab="tab-aktivitas">1. Aktivitas (Presensi)</button>
-        <button class="tab-btn" data-tab="tab-tugas">2. Tugas</button>
-        <button class="tab-btn" data-tab="tab-nilai">3. Rekap Nilai</button>
+        <button class="tab-btn active" data-tab="tab-aktivitas">Aktivitas</button>
+        <button class="tab-btn" data-tab="tab-tugas">Tugas</button>
+        <button class="tab-btn" data-tab="tab-nilai">Rekap Nilai</button>
       </nav>
 
-      <!-- TAB 1: AKTIVITAS (PRESENSI) -->
       <div id="tab-aktivitas" class="tab-panel">
         <div class="card" style="margin-bottom: 16px;">
           <h3>Daftar Aktivitas</h3>
-          <p class="muted">Pilih aktivitas yang sedang dibuka oleh admin untuk melakukan presensi.</p>
+          <p class="muted">Pilih aktivitas yang dibuka admin untuk mengisi presensi.</p>
           <div id="pesertaAktivitasList" class="grid-cards" style="margin-top: 14px;"></div>
         </div>
 
-        <!-- Form Presensi (Muncul saat aktivitas diklik) -->
         <div id="formPresensiCard" class="card hidden">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
             <div>
@@ -136,23 +124,21 @@
               </select>
             </div>
             <div class="form-group">
-              <label for="presensiBukti">Upload Bukti (JPG/PNG/PDF)</label>
-              <input type="file" id="presensiBukti" accept=".jpg,.jpeg,.png,.pdf" />
+              <label for="presensiBukti">Link / Bukti Kehadiran (URL atau Catatan)</label>
+              <input type="text" id="presensiBukti" placeholder="https://drive.google.com/... atau file bukti" />
             </div>
             <div class="form-group">
-              <label for="presensiCatatan">Catatan (Opsional)</label>
-              <textarea id="presensiCatatan" rows="2" placeholder="Tambahkan keterangan jika diperlukan..."></textarea>
+              <label for="presensiCatatan">Catatan</label>
+              <textarea id="presensiCatatan" rows="2"></textarea>
             </div>
-            <button type="submit" class="btn-primary">Kirim Presensi</button>
+            <button type="submit" id="submitPresensiBtn" class="btn-primary">Kirim Presensi</button>
           </form>
         </div>
       </div>
 
-      <!-- TAB 2: TUGAS -->
       <div id="tab-tugas" class="tab-panel hidden">
         <div class="card">
-          <h3>Daftar Tugas &amp; Pengumpulan</h3>
-          <p class="muted">Informasi tugas dan format pengumpulan mengikuti pengaturan dari admin.</p>
+          <h3>Daftar Tugas</h3>
           <div id="pesertaTugasList" class="grid-cards" style="margin-top: 14px;"></div>
         </div>
 
@@ -168,35 +154,30 @@
           <form id="tugasForm" class="form-stack">
             <input type="hidden" id="tugasIdInput" />
             <div class="form-group" id="groupLinkTugas">
-              <label for="tugasLink">Link Pengumpulan (Google Drive / Lainnya)</label>
+              <label for="tugasLink">Link Pengumpulan</label>
               <input type="url" id="tugasLink" placeholder="https://drive.google.com/..." />
             </div>
-            <div class="form-group" id="groupFileTugas">
-              <label for="tugasFile">Upload File Tugas (Opsional jika pakai link)</label>
-              <input type="file" id="tugasFile" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
-            </div>
             <div class="form-group">
-              <label for="tugasCatatan">Catatan Peserta (Opsional)</label>
-              <textarea id="tugasCatatan" rows="2" placeholder="Catatan tambahan untuk panitia..."></textarea>
+              <label for="tugasCatatan">Catatan Peserta</label>
+              <textarea id="tugasCatatan" rows="2"></textarea>
             </div>
-            <button type="submit" class="btn-primary">Kirim Pengumpulan Tugas</button>
+            <button type="submit" id="submitTugasBtn" class="btn-primary">Kirim Tugas</button>
           </form>
         </div>
       </div>
 
-      <!-- TAB 3: REKAP NILAI -->
       <div id="tab-nilai" class="tab-panel hidden">
         <div class="card">
-          <h3>Rekap Nilai &amp; Rapor</h3>
-          <p class="muted">Rincian nilai dan bobot akhir akan otomatis tersinkron setelah sistem Rapor ditentukan panitia.</p>
+          <h3>Rekap Nilai</h3>
+          <p class="muted">Menunggu penetapan komponen &amp; bobot rapor dari panitia.</p>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Komponen</th>
+                  <th>Tugas / Komponen</th>
                   <th>Status</th>
                   <th>Nilai</th>
-                  <th>Catatan</th>
+                  <th>Catatan Admin</th>
                 </tr>
               </thead>
               <tbody id="pesertaNilaiBody"></tbody>

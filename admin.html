@@ -7,6 +7,11 @@
   <link rel="stylesheet" href="./css/theme.css" />
   <link rel="stylesheet" href="./css/dashboard.css" />
   <style>
+    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-logo { width: 42px; height: 42px; object-fit: contain; border-radius: 8px; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .icon-btn { width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
     .tab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
     .tab-btn {
       padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border, #334155);
@@ -16,7 +21,6 @@
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; margin-top: 12px; }
     th, td { padding: 10px 12px; border-bottom: 1px solid var(--border, #334155); text-align: left; font-size: 0.9rem; }
-    th { opacity: 0.85; }
     .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; cursor: pointer; border: none; font-weight: 600; margin-right: 4px; }
     .btn-ok { background: #065f46; color: #fff; }
     .btn-no { background: #991b1b; color: #fff; }
@@ -28,12 +32,6 @@
     .badge-ditolak { background: #991b1b; color: #fecaca; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .hidden { display: none !important; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; }
-    .topbar-left { display: flex; align-items: center; gap: 12px; }
-    .topbar-logo { width: 42px; height: 42px; object-fit: contain; border-radius: 8px; }
-    .topbar-right { display: flex; align-items: center; gap: 10px; }
-    .icon-btn { width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-    .auth-logo { width: 72px; height: 72px; object-fit: contain; margin: 0 auto 10px; display: block; }
   </style>
 </head>
 <body data-page="admin">
@@ -58,21 +56,44 @@
   <main class="container">
     <div id="adminAlert" class="alert hidden"></div>
 
-    <!-- 6 TAB MENU ADMIN -->
     <nav class="tab-bar">
-      <button class="tab-btn active" data-tab="adm-akun">1. Kelola Akun Peserta</button>
-      <button class="tab-btn" data-tab="adm-aktivitas">2. Kelola Aktivitas</button>
-      <button class="tab-btn" data-tab="adm-presensi">3. Pantau Presensi</button>
-      <button class="tab-btn" data-tab="adm-tugas">4. Kelola Tugas</button>
-      <button class="tab-btn" data-tab="adm-pengumpulan">5. Pantau Pengumpulan</button>
-      <button class="tab-btn" data-tab="adm-rapor">6. Rapor</button>
+      <button class="tab-btn active" data-tab="adm-akun">Kelola Akun Peserta</button>
+      <button class="tab-btn" data-tab="adm-aktivitas">Kelola Aktivitas</button>
+      <button class="tab-btn" data-tab="adm-presensi">Pantau Presensi</button>
+      <button class="tab-btn" data-tab="adm-tugas">Kelola Tugas</button>
+      <button class="tab-btn" data-tab="adm-pengumpulan">Pantau Pengumpulan Tugas</button>
+      <button class="tab-btn" data-tab="adm-rapor">Rapor</button>
     </nav>
 
-    <!-- 1. KELOLA AKUN PESERTA -->
     <section id="adm-akun" class="tab-panel">
+      <div class="card" style="margin-bottom: 16px;">
+        <h3>Daftarkan / Update Profil Peserta</h3>
+        <p class="muted">Pastikan akun Auth sudah dibuat di Supabase Auth dengan email <code>NRP@simaroon.local</code>, lalu isi UUID-nya di sini.</p>
+        <form id="formProfilPeserta" class="form-stack" style="margin-top: 10px;">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="profUuid">Auth User UUID</label>
+              <input type="text" id="profUuid" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" required />
+            </div>
+            <div class="form-group">
+              <label for="profNrp">NRP</label>
+              <input type="text" id="profNrp" placeholder="5019261001" required />
+            </div>
+            <div class="form-group">
+              <label for="profNama">Nama Lengkap</label>
+              <input type="text" id="profNama" required />
+            </div>
+            <div class="form-group">
+              <label for="profKelompok">Kelompok</label>
+              <input type="text" id="profKelompok" placeholder="Kelompok 1" />
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Simpan Profil Peserta</button>
+        </form>
+      </div>
+
       <div class="card">
-        <h3>Kelola Akun Peserta</h3>
-        <p class="muted">Daftar peserta terdaftar. Admin dapat mereset password peserta ke password default.</p>
+        <h3>Daftar Akun Peserta</h3>
         <div class="table-wrap">
           <table>
             <thead>
@@ -90,15 +111,14 @@
       </div>
     </section>
 
-    <!-- 2. KELOLA AKTIVITAS -->
     <section id="adm-aktivitas" class="tab-panel hidden">
       <div class="card" style="margin-bottom: 16px;">
-        <h3>Tambah Aktivitas Baru</h3>
+        <h3>Tambah Aktivitas</h3>
         <form id="formTambahAktivitas" class="form-stack" style="margin-top: 12px;">
           <div class="form-grid">
             <div class="form-group">
               <label for="aktJudul">Judul Aktivitas</label>
-              <input type="text" id="aktJudul" placeholder="Contoh: Forum Komunal 2" required />
+              <input type="text" id="aktJudul" required />
             </div>
             <div class="form-group">
               <label for="aktTanggal">Tanggal</label>
@@ -118,7 +138,7 @@
           </div>
           <div class="form-group">
             <label for="aktDeskripsi">Deskripsi</label>
-            <textarea id="aktDeskripsi" rows="2" placeholder="Keterangan singkat aktivitas..."></textarea>
+            <textarea id="aktDeskripsi" rows="2"></textarea>
           </div>
           <button type="submit" class="btn-primary">Simpan Aktivitas</button>
         </form>
@@ -143,10 +163,9 @@
       </div>
     </section>
 
-    <!-- 3. PANTAU PRESENSI -->
     <section id="adm-presensi" class="tab-panel hidden">
       <div class="card">
-        <h3>Pantau Presensi Peserta</h3>
+        <h3>Pantau Presensi</h3>
         <div class="form-group" style="max-width: 320px; margin-top: 10px;">
           <label for="filterAktivitasPresensi">Filter Aktivitas</label>
           <select id="filterAktivitasPresensi"></select>
@@ -169,19 +188,18 @@
       </div>
     </section>
 
-    <!-- 4. KELOLA TUGAS -->
     <section id="adm-tugas" class="tab-panel hidden">
       <div class="card" style="margin-bottom: 16px;">
-        <h3>Tambah Tugas Baru</h3>
+        <h3>Tambah Tugas</h3>
         <form id="formTambahTugas" class="form-stack" style="margin-top: 12px;">
           <div class="form-grid">
             <div class="form-group">
               <label for="tgsJudul">Judul Tugas</label>
-              <input type="text" id="tgsJudul" placeholder="Contoh: Resume Materi 1" required />
+              <input type="text" id="tgsJudul" required />
             </div>
             <div class="form-group">
               <label for="tgsDeadline">Deadline</label>
-              <input type="datetime-local" id="tgsDeadline" required />
+              <input type="datetime-local" id="tgsDeadline" />
             </div>
             <div class="form-group">
               <label for="tgsTipe">Tipe Pengumpulan</label>
@@ -194,8 +212,8 @@
             </div>
           </div>
           <div class="form-group">
-            <label for="tgsInstruksi">Instruksi Tugas</label>
-            <textarea id="tgsInstruksi" rows="2" placeholder="Jelaskan ketentuan pengumpulan..."></textarea>
+            <label for="tgsInstruksi">Instruksi</label>
+            <textarea id="tgsInstruksi" rows="2"></textarea>
           </div>
           <button type="submit" class="btn-primary">Simpan Tugas</button>
         </form>
@@ -211,6 +229,7 @@
                 <th>Deadline</th>
                 <th>Format</th>
                 <th>Status</th>
+                <th>Aksi</th>
               </tr>
             </thead>
             <tbody id="adminTugasBody"></tbody>
@@ -219,20 +238,18 @@
       </div>
     </section>
 
-    <!-- 5. PANTAU PENGUMPULAN TUGAS -->
     <section id="adm-pengumpulan" class="tab-panel hidden">
       <div class="card">
         <h3>Pantau Pengumpulan Tugas</h3>
-        <p class="muted">Periksa bukti pengumpulan peserta, lalu pilih Setujui atau Tolak.</p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>NRP / Nama</th>
+                <th>Peserta</th>
                 <th>Tugas</th>
                 <th>Bukti</th>
                 <th>Status</th>
-                <th>Aksi Admin</th>
+                <th>Aksi</th>
               </tr>
             </thead>
             <tbody id="adminPengumpulanBody"></tbody>
@@ -241,14 +258,10 @@
       </div>
     </section>
 
-    <!-- 6. RAPOR -->
     <section id="adm-rapor" class="tab-panel hidden">
       <div class="card">
-        <h3>Rapor Peserta (Placeholder)</h3>
-        <p class="muted">
-          Struktur penilaian dan bobot (presensi, tugas, dan komponen lain) belum ditentukan.
-          Menu ini siap diisi rumus perhitungan begitu skema rapor sudah fixed.
-        </p>
+        <h3>Rapor</h3>
+        <p class="muted">Menunggu penetapan komponen nilai &amp; bobot akhir dari panitia.</p>
         <div class="table-wrap">
           <table>
             <thead>
@@ -256,8 +269,7 @@
                 <th>NRP</th>
                 <th>Nama</th>
                 <th>Kelompok</th>
-                <th>Nilai Presensi</th>
-                <th>Nilai Tugas</th>
+                <th>Tugas Disetujui</th>
                 <th>Nilai Akhir</th>
               </tr>
             </thead>
