@@ -65,7 +65,9 @@ window.SiMaroonAuth = {
       btn.disabled = true;
       btn.textContent = "Memproses...";
 
-      const email = document.getElementById("loginEmail").value.trim();
+      const rawInput = document.getElementById("loginNrp").value.trim();
+      // Jika input tidak mengandung '@', otomatis anggap NRP -> @simaroon.local
+      const email = rawInput.includes("@") ? rawInput : `${rawInput}@simaroon.local`;
       const password = document.getElementById("loginPassword").value;
 
       const { error } = await window.sb.auth.signInWithPassword({ email, password });
@@ -73,7 +75,7 @@ window.SiMaroonAuth = {
       btn.textContent = "Masuk ke Dashboard";
 
       if (error) {
-        window.SiMaroonTheme.showAlert(authAlert, `Login gagal: ${error.message}`, "error");
+        window.SiMaroonTheme.showAlert(authAlert, `Login gagal: NRP/Email atau password salah.`, "error");
         return;
       }
 
