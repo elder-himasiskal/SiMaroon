@@ -1,4 +1,5 @@
 (function () {
+  const TOTAL_KELOMPOK = 20;
   let profilesList = [];
   let aktivitasList = [];
   let presensiList = [];
@@ -21,6 +22,149 @@
         document.getElementById(btn.dataset.tab)?.classList.remove("hidden");
       });
     });
+  }
+
+  function extractKelompokNumber(kelompokText) {
+    const match = String(kelompokText || "").match(/\d+/);
+    if (!match) return null;
+    const num = Number(match[0]);
+    return num >= 1 && num <= TOTAL_KELOMPOK ? num : null;
+  }
+
+  function buildPieSvg(doneCount, totalCount, doneLabel, pendingLabel) {
+    const safeTotal = Math.max(totalCount, 0);
+    const ratio = safeTotal > 0 ? Math.min(Math.max(doneCount / safeTotal, 0), 1) : 0;
+    const pctDone = Math.round(ratio * 100);
+    const pctPending = 100 - pctDone;
+
+    const r = 42;
+    const circumference = 2 * Math.PI * r;
+    const doneDash = ratio * circumference;
+
+    return `
+      <div class="pie-box">
+        <svg width="116" height="116" viewBox="0 0 116 116" aria-label="Diagram Lingkaran">
+          <circle cx="58" cy="58" r="${r}" fill="none" stroke="#334155" stroke-width="18"></circle>
+          <circle
+            cx="58" cy="58" r="${r}" fill="none" stroke="#10b981" stroke-width="18"
+            stroke-dasharray="${doneDash.toFixed(2)} ${circumference.toFixed(2)}"
+            transform="rotate(-90 58 58)"
+          ></circle>
+          <text x="58" y="63" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="700">${pctDone}%</text>
+        </svg>
+        <div class="pie-legend">
+          <span><i class="legend-dot" style="background:#10b981;"></i>${doneLabel}: ${doneCount} (${pctDone}%)</span>
+          <span><i class="legend-dot" style="background:#334155;"></i>${pendingLabel}: ${Math.max(safeTotal - doneCount, 0)} (${pctPending}%)</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildGroupBarsHtml(countsByGroup) {
+    const maxVal = Math.max(...countsByGroup, 1);
+    const cols = countsByGroup.map((count, idx) => {
+      const heightPct = Math.round((count / maxVal) * 100);
+      return `
+        <div class="bar-col" title="Kelompok ${idx + 1}: ${count}">
+          <div class="bar-val">${count}</div>
+          <div class="bar-fill" style="height:${count === 0 ? 4 : Math.max(heightPct, 10)}%;"></div>
+          <div class="bar-lbl">K${idx + 1}</div>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div class="bar-box">
+        <div style="font-size:0.85rem; font-weight:600; margin-bottom:6px;">Sebaran per Kelompok (1–20)</div>
+        <div class="bar-grid-20">${cols}</div>
+      </div>
+    `;
+  }
+
+  function renderPresensiCharts() {
+    const wrap = document.getElementById("presensiChartsContainer");
+    if (!wrap) return;
+    if (!aktivitasList.length) {
+      wrap.innerHTML = `<p class="muted">Belum ada aktivitas untuk ditampilkan grafiknya.</p>`;
+      return;
+    }
+
+    const peserta = profilesList.filter((p) => p.role !== "admin");
+    const profMap = new Map(profilesList.map((p) => [p.id, p]));
+    const totalPeserta = peserta.length;
+
+    wrap.innerHTML = aktivitasList.map((akt) => {
+      const records = presensiList.filter((r) => r.aktivitas_id === akt.id);
+      const uniqueUsers = new Set(records.map((r) => r.user_id));
+      const doneCount = uniqueUsers.size;
+      const denom = Math.max(totalPeserta, doneCount);
+
+      const groupCounts = Array(TOTAL_KELOMPOK).fill(0);
+      uniqueUsers.forEach((uid) => {
+        const grpNum = extractKelompokNumber(profMap.get(uid)?.kelompok);
+        if (grpNum) groupCounts[grpNum - 1] += 1;
+      });
+
+      return `
+        <div class="chart-block">
+          <div class="chart-block-head">
+            <div>
+              <strong>${akt.judul}</strong>
+              <span class="muted" style="margin-left:8px; font-size:0.85rem;">${akt.tanggal}${akt.waktu ? ` • ${akt.waktu}` : ""}</span>
+            </div>
+            <span class="badge-status ${akt.status === "buka" ? "badge-buka" : "badge-tutup"}">${akt.status.toUpperCase()}</span>
+          </div>
+          <div class="chart-pair">
+            ${buildPieSvg(doneCount, denom, "Sudah Presensi", "Belum")}
+            ${buildGroupBarsHtml(groupCounts)}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderTugasCharts() {
+    const wrap = document.getElementById("tugasChartsContainer");
+    if (!wrap) return;
+    if (!tugasList.length) {
+      wrap.innerHTML = `<p class="muted">Belum ada tugas untuk ditampilkan grafiknya.</p>`;
+      return;
+    }
+
+    const peserta = profilesList.filter((p) => p.role !== "admin");
+    const profMap = new Map(profilesList.map((p) => [p.id, p]));
+    const totalPeserta = peserta.length;
+
+    wrap.innerHTML = tugasList.map((tgs) => {
+      const subs = pengumpulanList.filter((s) => s.tugas_id === tgs.id);
+      const uniqueUsers = new Set(subs.map((s) => s.user_id));
+      const doneCount = uniqueUsers.size;
+      const denom = Math.max(totalPeserta, doneCount);
+
+      const groupCounts = Array(TOTAL_KELOMPOK).fill(0);
+      uniqueUsers.forEach((uid) => {
+        const grpNum = extractKelompokNumber(profMap.get(uid)?.kelompok);
+        if (grpNum) groupCounts[grpNum - 1] += 1;
+      });
+
+      return `
+        <div class="chart-block">
+          <div class="chart-block-head">
+            <div>
+              <strong>${tgs.judul}</strong>
+              <span class="muted" style="margin-left:8px; font-size:0.85rem;">
+                Deadline: ${tgs.deadline ? new Date(tgs.deadline).toLocaleString("id-ID") : "-"}
+              </span>
+            </div>
+            <span class="badge-status ${tgs.status === "buka" ? "badge-buka" : "badge-tutup"}">${tgs.status.toUpperCase()}</span>
+          </div>
+          <div class="chart-pair">
+            ${buildPieSvg(doneCount, denom, "Sudah Dikerjakan", "Belum")}
+            ${buildGroupBarsHtml(groupCounts)}
+          </div>
+        </div>
+      `;
+    }).join("");
   }
 
   async function loadAll() {
@@ -98,6 +242,7 @@
           if (error) return showMsg(error.message, "error");
           await loadAll();
           renderAktivitas();
+          renderPresensiCharts();
           showMsg(`Status "${item.judul}" diubah ke ${next.toUpperCase()}.`);
         });
       });
@@ -156,6 +301,7 @@
         if (error) return showMsg(error.message, "error");
         await loadAll();
         renderTugas();
+        renderTugasCharts();
       });
     });
   }
@@ -191,6 +337,7 @@
       if (error) return showMsg(error.message, "error");
       await loadAll();
       renderPengumpulan();
+      renderTugasCharts();
       renderRapor();
       showMsg(`Pengumpulan diperbarui menjadi ${status.toUpperCase()}.`);
     };
@@ -235,8 +382,10 @@
     await loadAll();
     renderAkun();
     renderAktivitas();
+    renderPresensiCharts();
     renderPresensi();
     renderTugas();
+    renderTugasCharts();
     renderPengumpulan();
     renderRapor();
 
@@ -263,6 +412,8 @@
 
       await loadAll();
       renderAkun();
+      renderPresensiCharts();
+      renderTugasCharts();
       renderRapor();
       showMsg(`Akun ${nrp} berhasil diperbarui.`);
     });
@@ -295,6 +446,7 @@
       e.target.reset();
       await loadAll();
       renderAktivitas();
+      renderPresensiCharts();
       showMsg("Aktivitas berhasil ditambahkan.");
     });
 
@@ -312,6 +464,7 @@
       e.target.reset();
       await loadAll();
       renderTugas();
+      renderTugasCharts();
       renderRapor();
       showMsg("Tugas berhasil ditambahkan.");
     });
